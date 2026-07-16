@@ -1,0 +1,12 @@
+# Secrets - NEVER commit this
+config.h
+
+# Build artifacts
+build/
+*.bin
+*.elf
+*.hex
+
+# OS
+.DS_Store
+Thumbs.db
