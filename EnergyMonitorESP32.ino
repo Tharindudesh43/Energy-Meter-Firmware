@@ -5,9 +5,9 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include "time.h"
-#include "config.h"   // WIFI_SSID, WIFI_PASSWORD, API_KEY, DATABASE_URL, DEVICE_PATH — see config.h.example
+#include "config.h"
 
-// ---------- Pins ----------
+//Pins
 #define PZEM_RX_PIN 16
 #define PZEM_TX_PIN 17
 #define DHTPIN      4
@@ -16,14 +16,14 @@
 #define BLUE_LED    2
 #define RELAY_PIN   13
 
-// ---------- Limits ----------
+//Limits
 const float MAX_POWER_LIMIT = 2500.0;
 
-// ---------- OLED Pages ----------
+//OLED Pages
 #define TOTAL_PAGES   4
 #define PAGE_DURATION 4000
 
-// ---------- Objects ----------
+//Objects
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
 PZEM004Tv30 pzem(Serial2, PZEM_RX_PIN, PZEM_TX_PIN);
 DHT dht(DHTPIN, DHTTYPE);
@@ -33,7 +33,7 @@ FirebaseData fbdoHistory;
 FirebaseAuth auth;
 FirebaseConfig config;
 
-// ---------- State ----------
+//State
 bool signupOK         = false;
 bool lastUploadOK     = false;
 String lastUploadTime = "--:--";
@@ -47,7 +47,7 @@ float temp = NAN, hum = NAN;
 bool pzemOK = false;
 bool dhtOK  = false;
 
-// ---------- Helpers ----------
+//Helpers
 void blinkBlueLED(int times) {
   for (int i = 0; i < times; i++) {
     digitalWrite(BLUE_LED, HIGH); delay(100);
@@ -55,7 +55,7 @@ void blinkBlueLED(int times) {
   }
 }
 
-// ── GARBAGE FILTER ───────────────────────────────────────────────────────────
+//GARBAGE FILTER
 bool isValidReading() {
   if (pzemOK) {
     if (v    < 100.0  || v    > 260.0)   { Serial.println("[FILTER] Voltage out of range: "   + String(v));    pzemOK = false; return false; }
@@ -243,7 +243,7 @@ void advancePage() {
   } while (tries < TOTAL_PAGES);
 }
 
-// ---------- Setup ----------
+//Setup
 void setup() {
   Serial.begin(115200);
   dht.begin();
@@ -305,24 +305,24 @@ void setup() {
   Serial.println("[Setup] Done.\n");
 }
 
-// ---------- Loop ----------
+//Loop
 void loop() {
   unsigned long now = millis();
 
-  // ── PAGE AUTO-ADVANCE ────────────────────────────────────────
+  //PAGE AUTO-ADVANCE
   if (now - prevPageMillis >= PAGE_DURATION) {
     prevPageMillis = now;
     advancePage();
     updateOLED();
   }
 
-  // ── SENSOR READ + UPLOAD (every 5s) ─────────────────────────
+  //SENSOR READ + UPLOAD (every 5s)
   if (now - prevSensorMillis < 5000) return;
   prevSensorMillis = now;
 
   Serial.println("\n========== NEW READING ==========");
 
-  // Read PZEM
+  //Read PZEM
   v    = pzem.voltage();
   amps = pzem.current();
   p    = pzem.power();
@@ -331,12 +331,12 @@ void loop() {
   pf   = pzem.pf();
   pzemOK = !(isnan(v) || isnan(amps) || isnan(p));
 
-  // Read DHT
+  //Read DHT
   temp  = dht.readTemperature();
   hum   = dht.readHumidity();
   dhtOK = !(isnan(temp) || isnan(hum));
 
-  // Serial print ALL values
+  //Serial print ALL values
   Serial.println("[PZEM]");
   Serial.println("  Voltage   : " + (isnan(v)    ? String("NaN") : String(v, 2)    + " V"));
   Serial.println("  Current   : " + (isnan(amps) ? String("NaN") : String(amps, 3) + " A"));
@@ -350,7 +350,7 @@ void loop() {
   Serial.println("[Sensors] PZEM=" + String(pzemOK ? "OK" : "FAIL") +
                  "  DHT=" + String(dhtOK ? "OK" : "FAIL"));
 
-  // ── RELAY ────────────────────────────────────────────────────
+  //RELAY
   if (pzemOK && p > MAX_POWER_LIMIT) {
     digitalWrite(RELAY_PIN, LOW);
     Serial.println("[RELAY] OVERLOAD — CUT OFF");
@@ -359,7 +359,7 @@ void loop() {
     Serial.println("[RELAY] Normal — ON");
   }
 
-  // ── LED STATUS ───────────────────────────────────────────────
+  //LED STATUS
   if (!pzemOK && !dhtOK) {
     digitalWrite(RED_LED,  HIGH);
     digitalWrite(BLUE_LED, LOW);
@@ -374,7 +374,7 @@ void loop() {
     digitalWrite(RED_LED, LOW);
   }
 
-  // ── GARBAGE FILTER ───────────────────────────────────────────
+  //GARBAGE FILTER
   if (!isValidReading()) {
     Serial.println("[FILTER] ⚠️ Garbage reading — upload skipped");
     lastUploadOK = false;
@@ -384,7 +384,7 @@ void loop() {
   }
   Serial.println("[FILTER] ✅ Reading passed validation");
 
-  // ── FIREBASE UPLOAD ──────────────────────────────────────────
+  //FIREBASE UPLOAD
   digitalWrite(BLUE_LED, LOW);
 
   if (Firebase.ready() && signupOK && (pzemOK || dhtOK)) {
